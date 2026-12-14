@@ -1,66 +1,31 @@
 package com.revolarp.simulator.ui.components
 
-import androidx.compose.foundation.Canvas
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Revolut-style 3D cartoon avatar approximation */
+private val AVATAR_B64 = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCABgAGADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD7LooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD//Z"
+
 @Composable
 fun RevolutAvatar(modifier: Modifier = Modifier, size: Dp = 42.dp) {
-    Canvas(modifier = modifier.size(size)) {
-        val s = this.size.minDimension
-        // Blue circle background
-        drawCircle(Color(0xFF3BA0FF), radius = s / 2f)
-        // Neck
-        drawOval(
-            Color(0xFFE8B89A),
-            topLeft = Offset(s * 0.38f, s * 0.72f),
-            size = Size(s * 0.24f, s * 0.22f)
-        )
-        // Face
-        drawOval(
-            Color(0xFFF0C4A8),
-            topLeft = Offset(s * 0.22f, s * 0.28f),
-            size = Size(s * 0.56f, s * 0.52f)
-        )
-        // Hair
-        val hair = Path().apply {
-            moveTo(s * 0.18f, s * 0.42f)
-            cubicTo(s * 0.15f, s * 0.18f, s * 0.35f, s * 0.12f, s * 0.5f, s * 0.14f)
-            cubicTo(s * 0.7f, s * 0.12f, s * 0.88f, s * 0.2f, s * 0.82f, s * 0.42f)
-            cubicTo(s * 0.78f, s * 0.28f, s * 0.22f, s * 0.28f, s * 0.18f, s * 0.42f)
-            close()
-        }
-        drawPath(hair, Color(0xFF5C3A28))
-        // Eyes
-        drawCircle(Color(0xFF2A1A12), radius = s * 0.035f, center = Offset(s * 0.38f, s * 0.48f))
-        drawCircle(Color(0xFF2A1A12), radius = s * 0.035f, center = Offset(s * 0.62f, s * 0.48f))
-        // Brows
-        drawLine(
-            Color(0xFF3A2418),
-            Offset(s * 0.3f, s * 0.42f),
-            Offset(s * 0.44f, s * 0.40f),
-            strokeWidth = s * 0.03f
-        )
-        drawLine(
-            Color(0xFF3A2418),
-            Offset(s * 0.56f, s * 0.40f),
-            Offset(s * 0.7f, s * 0.42f),
-            strokeWidth = s * 0.03f
-        )
-        // Mouth (slight frown)
-        drawLine(
-            Color(0xFF8B5A4A),
-            Offset(s * 0.42f, s * 0.62f),
-            Offset(s * 0.58f, s * 0.62f),
-            strokeWidth = s * 0.025f
-        )
+    val bitmap = remember {
+        val bytes = Base64.decode(AVATAR_B64, Base64.DEFAULT)
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size).asImageBitmap()
     }
+    Image(
+        bitmap = bitmap,
+        contentDescription = "Profile",
+        contentScale = ContentScale.Crop,
+        modifier = modifier.size(size).clip(CircleShape)
+    )
 }
