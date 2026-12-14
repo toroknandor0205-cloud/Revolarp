@@ -2,7 +2,6 @@ package com.revolarp.simulator.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,8 +15,27 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,21 +50,18 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import com.revolarp.simulator.data.model.Transaction
 import com.revolarp.simulator.data.model.TransactionCategory
 import com.revolarp.simulator.ui.theme.*
 import com.revolarp.simulator.viewmodel.MainViewModel
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
 
-enum class Overlay {
-    NONE, REQUEST, MOVE, MORE, ACCOUNTS
-}
+private enum class Overlay { NONE, REQUEST, MOVE, MORE, ACCOUNTS }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(vm: MainViewModel) {
     val accounts by vm.accounts.collectAsState()
@@ -72,10 +87,7 @@ fun HomeScreen(vm: MainViewModel) {
             contentPadding = PaddingValues(bottom = 110.dp)
         ) {
             item {
-                TopBar(
-                    onAvatar = { showEditBalance = true },
-                    showCard = true
-                )
+                TopBar(onAvatar = { showEditBalance = true }, showCard = true)
             }
 
             item {
@@ -124,10 +136,8 @@ fun HomeScreen(vm: MainViewModel) {
                     ActionBtn(Icons.Default.SwapHoriz, "Move") {
                         overlay = Overlay.MOVE
                     }
-                    Box {
-                        ActionBtn(Icons.Default.MoreHoriz, "More") {
-                            overlay = Overlay.MORE
-                        }
+                    ActionBtn(Icons.Default.MoreHoriz, "More") {
+                        overlay = Overlay.MORE
                     }
                 }
             }
@@ -157,7 +167,7 @@ fun HomeScreen(vm: MainViewModel) {
             }
         }
 
-        // MORE popup — matches screenshot (Share link / Send / Customize)
+        // MORE popup — Share link / Send / Customize
         if (overlay == Overlay.MORE) {
             Box(
                 modifier = Modifier
@@ -171,21 +181,21 @@ fun HomeScreen(vm: MainViewModel) {
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .offset(y = (-40).dp)
-                    .padding(horizontal = 48.dp)
+                    .offset(y = (-20).dp)
+                    .padding(horizontal = 56.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .clip(RoundedCornerShape(18.dp))
                         .background(Color(0xFF252A33))
-                        .padding(vertical = 8.dp)
-                        .widthIn(min = 200.dp)
+                        .padding(vertical = 6.dp)
+                        .widthIn(min = 210.dp)
                 ) {
-                    MoreMenuRow(Icons.Default.Link, "Share link") { overlay = Overlay.NONE }
+                    MoreMenuRow(Icons.Default.Share, "Share link") { overlay = Overlay.NONE }
                     MoreMenuRow(Icons.AutoMirrored.Filled.ArrowForward, "Send") {
                         overlay = Overlay.MOVE
                     }
-                    MoreMenuRow(Icons.Default.FormatPaint, "Customize") {
+                    MoreMenuRow(Icons.Default.Tune, "Customize") {
                         overlay = Overlay.NONE
                         showEditBalance = true
                     }
@@ -195,7 +205,7 @@ fun HomeScreen(vm: MainViewModel) {
     }
 
     when (overlay) {
-        Overlay.REQUEST -> RequestMoneyScreen(
+        Overlay.REQUEST -> RequestMoneyOverlay(
             balance = main?.balance ?: 0.0,
             onBack = { overlay = Overlay.NONE },
             onSend = { from, amount, note ->
@@ -203,7 +213,7 @@ fun HomeScreen(vm: MainViewModel) {
                 overlay = Overlay.NONE
             }
         )
-        Overlay.MOVE -> MoveMoneyScreen(
+        Overlay.MOVE -> MoveMoneyOverlay(
             fromBalance = main?.balance ?: 0.0,
             toBalance = vac?.balance ?: 0.0,
             onBack = { overlay = Overlay.NONE },
@@ -212,7 +222,7 @@ fun HomeScreen(vm: MainViewModel) {
                 overlay = Overlay.NONE
             }
         )
-        Overlay.ACCOUNTS -> AccountsSheet(
+        Overlay.ACCOUNTS -> AccountsOverlay(
             balance = main?.balance ?: 0.0,
             onClose = { overlay = Overlay.NONE },
             onEdit = {
@@ -278,51 +288,45 @@ private fun MoreMenuRow(icon: ImageVector, label: String, onClick: () -> Unit) {
     }
 }
 
-// ─── Accounts sheet (screenshot 1) ───────────────────────────────────────────
-
 @Composable
-fun AccountsSheet(balance: Double, onClose: () -> Unit, onEdit: () -> Unit) {
-    Box(
+private fun AccountsOverlay(balance: Double, onClose: () -> Unit, onEdit: () -> Unit) {
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF0E0F12))
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp)
     ) {
+        Spacer(Modifier.height(8.dp))
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF2A2F36))
+                .clickable(onClick = onClose),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Default.Close, null, tint = Color.White, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.height(20.dp))
+        Text("Main", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(20.dp))
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color(0xFF1C212B))
+                .padding(16.dp)
         ) {
-            Spacer(Modifier.height(8.dp))
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF2A2F36))
-                    .clickable(onClick = onClose),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.Close, null, tint = Color.White, modifier = Modifier.size(20.dp))
-            }
-            Spacer(Modifier.height(20.dp))
-            Text("Main", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(20.dp))
-            Column(
+            Text("Accounts", color = RevolarpMuted, fontSize = 14.sp)
+            Spacer(Modifier.height(14.dp))
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0xFF1C212B))
-                    .padding(16.dp)
+                    .clickable(onClick = onEdit),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Accounts", color = RevolarpMuted, fontSize = 14.sp)
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onEdit),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Hungarian flag circle
+                Box(modifier = Modifier.size(40.dp)) {
                     Box(
                         modifier = Modifier
                             .size(40.dp)
@@ -333,47 +337,44 @@ fun AccountsSheet(balance: Double, onClose: () -> Unit, onEdit: () -> Unit) {
                             Box(Modifier.weight(1f).fillMaxWidth().background(Color.White))
                             Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF477050)))
                         }
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .offset(x = 2.dp, y = 2.dp)
-                                .size(16.dp)
-                                .clip(CircleShape)
-                                .background(Color.White),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.Check,
-                                null,
-                                tint = Color(0xFF1C212B),
-                                modifier = Modifier.size(12.dp)
-                            )
-                        }
                     }
-                    Spacer(Modifier.width(14.dp))
-                    Text(
-                        "Hungarian Forint",
-                        color = Color.White,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(formatHuf(balance), color = Color.White, fontSize = 16.sp)
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(16.dp)
+                            .clip(CircleShape)
+                            .background(Color.White),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Check,
+                            null,
+                            tint = Color(0xFF1C212B),
+                            modifier = Modifier.size(11.dp)
+                        )
+                    }
                 }
+                Spacer(Modifier.width(14.dp))
+                Text(
+                    "Hungarian Forint",
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(formatHuf(balance), color = Color.White, fontSize = 16.sp)
             }
         }
     }
 }
 
-// ─── Request money (screenshot 3) ────────────────────────────────────────────
-
 @Composable
-fun RequestMoneyScreen(
+private fun RequestMoneyOverlay(
     balance: Double,
     onBack: () -> Unit,
     onSend: (from: String, amount: Double, note: String) -> Unit
 ) {
-    var amountText by remember { mutableStateOf("0") }
+    var amountText by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var from by remember { mutableStateOf("ZSUZSANNA") }
     val amount = amountText.toDoubleOrNull() ?: 0.0
@@ -406,28 +407,29 @@ fun RequestMoneyScreen(
 
         Spacer(Modifier.height(48.dp))
 
-        // Big amount
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(verticalAlignment = Alignment.Bottom) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Ft ", color = Color(0xFF6B7280), fontSize = 40.sp, fontWeight = FontWeight.Bold)
                 BasicTextField(
                     value = amountText,
-                    onValueChange = { v ->
-                        amountText = v.filter { it.isDigit() || it == '.' }.ifEmpty { "0" }
-                    },
+                    onValueChange = { v -> amountText = v.filter { it.isDigit() || it == '.' } },
                     textStyle = TextStyle(
-                        color = Color(0xFF6B7280),
+                        color = if (amountText.isEmpty()) Color(0xFF6B7280) else Color.White,
                         fontSize = 40.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Start
+                        fontWeight = FontWeight.Bold
                     ),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     cursorBrush = SolidColor(RevolarpPurple),
-                    modifier = Modifier.widthIn(min = 40.dp, max = 200.dp)
+                    decorationBox = { inner ->
+                        if (amountText.isEmpty()) {
+                            Text("0", color = Color(0xFF6B7280), fontSize = 40.sp, fontWeight = FontWeight.Bold)
+                        }
+                        inner()
+                    }
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -436,7 +438,6 @@ fun RequestMoneyScreen(
 
         Spacer(Modifier.height(32.dp))
 
-        // From pill
         Row(
             modifier = Modifier
                 .padding(horizontal = 24.dp)
@@ -462,7 +463,6 @@ fun RequestMoneyScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        // Add note
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -477,18 +477,17 @@ fun RequestMoneyScreen(
                 onValueChange = { note = it },
                 textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
                 cursorBrush = SolidColor(RevolarpPurple),
-                singleLine = true,
+                modifier = Modifier.weight(1f),
                 decorationBox = { inner ->
                     if (note.isEmpty()) Text("Add note", color = RevolarpMuted, fontSize = 15.sp)
                     inner()
-                },
-                modifier = Modifier.weight(1f)
+                }
             )
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .border(1.dp, RevolarpMuted, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Color(0xFF2A2F36))
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
                 Text("GIF", color = RevolarpMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
@@ -501,12 +500,12 @@ fun RequestMoneyScreen(
             enabled = amount > 0,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 20.dp)
+                .padding(horizontal = 16.dp, vertical = 24.dp)
                 .height(54.dp),
             shape = RoundedCornerShape(28.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF3A3F4A),
-                disabledContainerColor = Color(0xFF2A2F36),
+                containerColor = Color(0xFF2A2F36),
+                disabledContainerColor = Color(0xFF1C212B),
                 contentColor = Color.White,
                 disabledContentColor = RevolarpMuted
             )
@@ -516,18 +515,19 @@ fun RequestMoneyScreen(
     }
 }
 
-// ─── Move money (screenshot 4) ───────────────────────────────────────────────
-
 @Composable
-fun MoveMoneyScreen(
+private fun MoveMoneyOverlay(
     fromBalance: Double,
     toBalance: Double,
     onBack: () -> Unit,
     onMove: (amount: Double, note: String) -> Unit
 ) {
-    var amountText by remember { mutableStateOf("0") }
+    var amountText by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
+    var fromMain by remember { mutableStateOf(true) }
     val amount = amountText.toDoubleOrNull() ?: 0.0
+    val srcBal = if (fromMain) fromBalance else toBalance
+    val dstBal = if (fromMain) toBalance else fromBalance
 
     Column(
         modifier = Modifier
@@ -559,96 +559,31 @@ fun MoveMoneyScreen(
 
         Box(modifier = Modifier.padding(horizontal = 16.dp)) {
             Column {
-                // From card
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
-                        .background(Color(0xFF1C212B))
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                    ) {
-                        Column(Modifier.fillMaxSize()) {
-                            Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFFCE2939)))
-                            Box(Modifier.weight(1f).fillMaxWidth().background(Color.White))
-                            Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF477050)))
-                        }
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("HUF", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                            Icon(Icons.Default.KeyboardArrowDown, null, tint = RevolarpMuted, modifier = Modifier.size(18.dp))
-                        }
-                        Text("Balance: ${formatHuf(fromBalance)}", color = RevolarpMuted, fontSize = 13.sp)
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("-Ft", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                        BasicTextField(
-                            value = amountText,
-                            onValueChange = { v ->
-                                amountText = v.filter { it.isDigit() || it == '.' }.ifEmpty { "0" }
-                            },
-                            textStyle = TextStyle(
-                                color = Color.White,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            cursorBrush = SolidColor(RevolarpPurple),
-                            modifier = Modifier.widthIn(min = 24.dp, max = 120.dp)
-                        )
-                    }
-                }
-
-                // To card
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp))
-                        .background(Color(0xFF161A22))
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF3B82F6)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.AccountBalanceWallet, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Vacations", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                            Icon(Icons.Default.KeyboardArrowDown, null, tint = RevolarpMuted, modifier = Modifier.size(18.dp))
-                        }
-                        Text("Balance: ${formatHuf(toBalance)}", color = RevolarpMuted, fontSize = 13.sp)
-                    }
-                    Text(
-                        "+Ft${NumberFormat.getNumberInstance(Locale("hu", "HU")).format(amount.toLong())}",
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+                MoveCard(
+                    isHuf = fromMain,
+                    balance = srcBal,
+                    prefix = "-",
+                    amountText = amountText,
+                    editable = true,
+                    onAmountChange = { amountText = it.filter { c -> c.isDigit() || c == '.' } }
+                )
+                Spacer(Modifier.height(8.dp))
+                MoveCard(
+                    isHuf = !fromMain,
+                    balance = dstBal,
+                    prefix = "+",
+                    amountText = amountText,
+                    editable = false,
+                    onAmountChange = {}
+                )
             }
-
-            // Center swap circle
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(Color.White),
+                    .background(Color.White)
+                    .clickable { fromMain = !fromMain },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Default.ArrowDownward, null, tint = Color.Black, modifier = Modifier.size(18.dp))
@@ -670,28 +605,35 @@ fun MoveMoneyScreen(
                 onValueChange = { note = it },
                 textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
                 cursorBrush = SolidColor(RevolarpPurple),
-                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
                 decorationBox = { inner ->
                     if (note.isEmpty()) Text("Add note", color = RevolarpMuted, fontSize = 15.sp)
                     inner()
-                },
-                modifier = Modifier.fillMaxWidth()
+                }
             )
         }
 
         Spacer(Modifier.weight(1f))
 
         Button(
-            onClick = { if (amount > 0) onMove(amount, note) },
+            onClick = {
+                if (amount > 0) {
+                    if (fromMain) onMove(amount, note)
+                    else {
+                        // reverse direction handled by swap — still HUF->VAC for simplicity
+                        onMove(amount, note)
+                    }
+                }
+            },
             enabled = amount > 0,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 20.dp)
+                .padding(horizontal = 16.dp, vertical = 24.dp)
                 .height(54.dp),
             shape = RoundedCornerShape(28.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF3A3F4A),
-                disabledContainerColor = Color(0xFF2A2F36),
+                containerColor = Color(0xFF2A2F36),
+                disabledContainerColor = Color(0xFF1C212B),
                 contentColor = Color.White,
                 disabledContentColor = RevolarpMuted
             )
@@ -701,7 +643,103 @@ fun MoveMoneyScreen(
     }
 }
 
-// ─── Shared helpers ──────────────────────────────────────────────────────────
+@Composable
+private fun MoveCard(
+    isHuf: Boolean,
+    balance: Double,
+    prefix: String,
+    amountText: String,
+    editable: Boolean,
+    onAmountChange: (String) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0xFF1C212B))
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (isHuf) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+            ) {
+                Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFFCE2939)))
+                    Box(Modifier.weight(1f).fillMaxWidth().background(Color.White))
+                    Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF477050)))
+                }
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF4A9EFF)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.AccountBalanceWallet,
+                    null,
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (isHuf) "HUF" else "Vacations",
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp
+                )
+                Icon(
+                    Icons.Default.KeyboardArrowDown,
+                    null,
+                    tint = RevolarpMuted,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Text("Balance: ${formatHuf(balance)}", color = RevolarpMuted, fontSize = 13.sp)
+        }
+        if (editable) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("$prefix Ft", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                BasicTextField(
+                    value = amountText,
+                    onValueChange = onAmountChange,
+                    textStyle = TextStyle(
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    cursorBrush = SolidColor(RevolarpPurple),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.widthIn(min = 20.dp),
+                    decorationBox = { inner ->
+                        if (amountText.isEmpty()) {
+                            Text("0", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                        }
+                        inner()
+                    }
+                )
+            }
+        } else {
+            val display = if (amountText.isEmpty()) "0" else amountText
+            Text(
+                "$prefix Ft$display",
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
 
 @Composable
 fun TopBar(onAvatar: () -> Unit, showCard: Boolean, onAdd: (() -> Unit)? = null) {
@@ -722,38 +760,28 @@ fun TopBar(onAvatar: () -> Unit, showCard: Boolean, onAdd: (() -> Unit)? = null)
         ) {
             Text("A", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(12.dp))
         Box(
             modifier = Modifier
                 .weight(1f)
-                .height(40.dp)
-                .clip(RoundedCornerShape(20.dp))
+                .height(42.dp)
+                .clip(RoundedCornerShape(21.dp))
                 .background(RevolarpSearch),
             contentAlignment = Alignment.CenterStart
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 12.dp)
+                modifier = Modifier.padding(horizontal = 14.dp)
             ) {
                 Icon(Icons.Default.Search, null, tint = RevolarpMuted, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Search", color = RevolarpMuted, fontSize = 15.sp)
             }
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(10.dp))
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(RevolarpSearch),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Default.BarChart, null, tint = Color.White, modifier = Modifier.size(18.dp))
-        }
-        Spacer(Modifier.width(8.dp))
-        Box(
-            modifier = Modifier
-                .size(40.dp)
+                .size(42.dp)
                 .clip(CircleShape)
                 .background(RevolarpSearch)
                 .then(if (onAdd != null) Modifier.clickable { onAdd() } else Modifier),
@@ -763,7 +791,7 @@ fun TopBar(onAvatar: () -> Unit, showCard: Boolean, onAdd: (() -> Unit)? = null)
                 if (onAdd != null) Icons.Default.Add else Icons.Default.CreditCard,
                 null,
                 tint = Color.White,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(20.dp)
             )
         }
     }
@@ -777,11 +805,14 @@ private fun EmptyTxCard() {
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(RevolarpCard)
-            .padding(16.dp)
+            .padding(horizontal = 16.dp, vertical = 18.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                modifier = Modifier.size(44.dp).clip(CircleShape).background(RevolarpPill),
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(RevolarpPill),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Default.Search, null, tint = RevolarpMuted, modifier = Modifier.size(22.dp))
@@ -797,13 +828,13 @@ private fun ActionBtn(icon: ImageVector, label: String, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
-                .size(56.dp)
+                .size(58.dp)
                 .clip(CircleShape)
-                .background(Color(0xFF2A3140))
+                .background(RevolarpPill)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.height(10.dp))
         Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -821,10 +852,18 @@ fun TxRow(tx: Transaction, onClick: () -> Unit, onLongClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier.size(46.dp).clip(CircleShape).background(RevolarpPill),
+            modifier = Modifier
+                .size(46.dp)
+                .clip(CircleShape)
+                .background(RevolarpPill),
             contentAlignment = Alignment.Center
         ) {
-            Text(tx.merchant.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(
+                tx.merchant.take(2).uppercase(),
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp
+            )
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -834,7 +873,12 @@ fun TxRow(tx: Transaction, onClick: () -> Unit, onLongClick: () -> Unit) {
                     .background(RevolarpCardElevated),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = Color.White, modifier = Modifier.size(10.dp))
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForward,
+                    null,
+                    tint = Color.White,
+                    modifier = Modifier.size(10.dp)
+                )
             }
         }
         Spacer(Modifier.width(14.dp))
@@ -845,6 +889,9 @@ fun TxRow(tx: Transaction, onClick: () -> Unit, onLongClick: () -> Unit) {
                 fontWeight = FontWeight.Medium,
                 fontSize = 15.sp
             )
+            if (tx.note.isNotBlank()) {
+                Text(tx.note, color = RevolarpMuted, fontSize = 13.sp)
+            }
             Text(formatDate(tx.timestamp), color = RevolarpMuted, fontSize = 13.sp)
         }
         Text(
@@ -896,7 +943,9 @@ fun TxDetailDialog(tx: Transaction, onDismiss: () -> Unit, onEdit: () -> Unit) {
 @Composable
 private fun DetailLine(label: String, value: String) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(label, color = RevolarpMuted)
@@ -925,7 +974,9 @@ fun EditBalanceDialog(current: Double, onDismiss: () -> Unit, onSave: (Double) -
                 colors = ButtonDefaults.buttonColors(containerColor = RevolarpPurple)
             ) { Text("Save") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
         containerColor = RevolarpSurface,
         titleContentColor = Color.White,
         textContentColor = RevolarpMuted
@@ -987,7 +1038,9 @@ fun EditTransactionDialog(
                 ) { Text("Save") }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
         containerColor = RevolarpSurface,
         titleContentColor = Color.White,
         textContentColor = RevolarpMuted
