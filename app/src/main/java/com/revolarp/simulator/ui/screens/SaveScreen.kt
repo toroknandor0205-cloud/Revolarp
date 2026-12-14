@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material3.*
@@ -99,7 +100,6 @@ fun SaveScreen(vm: MainViewModel) {
 
         Spacer(Modifier.height(28.dp))
 
-        // Goal card
         Row(
             modifier = Modifier
                 .fillMaxWidth()

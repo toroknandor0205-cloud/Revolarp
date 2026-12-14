@@ -32,16 +32,9 @@ class MainViewModel(private val repo: RevolarpRepository) : ViewModel() {
     private val _searchResults = MutableStateFlow<List<Transaction>>(emptyList())
     val searchResults = _searchResults.asStateFlow()
 
-    private val _spendingByCategory = MutableStateFlow<Map<TransactionCategory, Double>>(emptyMap())
-    val spendingByCategory = _spendingByCategory.asStateFlow()
-
-    private val _transferResult = MutableStateFlow<String?>(null)
-    val transferResult = _transferResult.asStateFlow()
-
     init {
         viewModelScope.launch {
             repo.ensureSeeded()
-            refreshAnalytics()
         }
     }
 
@@ -68,29 +61,16 @@ class MainViewModel(private val repo: RevolarpRepository) : ViewModel() {
                     title = title,
                     merchant = merchant,
                     amount = amount,
+                    currency = "HUF",
                     category = category
                 )
             )
-            refreshAnalytics()
         }
     }
 
     fun deleteTransaction(id: Long) {
         viewModelScope.launch {
             repo.deleteTransaction(id)
-            refreshAnalytics()
-        }
-    }
-
-    fun toggleFreeze(card: VirtualCard) {
-        viewModelScope.launch {
-            repo.updateCard(card.copy(isFrozen = !card.isFrozen))
-        }
-    }
-
-    fun updateLimit(card: VirtualCard, limit: Double) {
-        viewModelScope.launch {
-            repo.updateCard(card.copy(spendingLimit = limit))
         }
     }
 
@@ -98,40 +78,6 @@ class MainViewModel(private val repo: RevolarpRepository) : ViewModel() {
         viewModelScope.launch {
             repo.setBalance(currency, amount)
         }
-    }
-
-    fun simulateTransfer(recipient: String, amount: Double, note: String) {
-        viewModelScope.launch {
-            if (amount <= 0) {
-                _transferResult.value = "Amount must be positive"
-                return@launch
-            }
-            val main = accounts.value.find { it.currency == "EUR" }
-            if (main == null || main.available < amount) {
-                _transferResult.value = "Insufficient simulated balance"
-                return@launch
-            }
-            repo.addTransaction(
-                Transaction(
-                    title = "Transfer to $recipient",
-                    merchant = recipient,
-                    amount = -amount,
-                    category = TransactionCategory.TRANSFER,
-                    note = note.ifBlank { "Simulated transfer" }
-                )
-            )
-            _transferResult.value = "SIMULATION complete · €${"%.2f".format(amount)} to $recipient"
-            refreshAnalytics()
-        }
-    }
-
-    fun clearTransferResult() {
-        _transferResult.value = null
-    }
-
-    private suspend fun refreshAnalytics() {
-        val monthAgo = System.currentTimeMillis() - 30L * 86_400_000
-        _spendingByCategory.value = repo.spendingByCategory(monthAgo)
     }
 }
 

@@ -4,7 +4,6 @@ import android.content.Context
 import com.revolarp.simulator.data.db.AppDatabase
 import com.revolarp.simulator.data.model.Account
 import com.revolarp.simulator.data.model.Transaction
-import com.revolarp.simulator.data.model.TransactionCategory
 import com.revolarp.simulator.data.model.VirtualCard
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -29,18 +28,17 @@ class RevolarpRepository(context: Context) {
 
     suspend fun addTransaction(tx: Transaction) {
         txDao.insert(tx)
-        // Update main EUR balance for simplicity
-        val main = accountDao.get("EUR") ?: return
+        val main = accountDao.get("HUF") ?: return
         val newBal = main.balance + tx.amount
-        accountDao.updateBalance("EUR", newBal, newBal)
+        accountDao.updateBalance("HUF", newBal, newBal)
     }
 
     suspend fun deleteTransaction(id: Long) {
         val tx = txDao.getById(id) ?: return
         txDao.deleteById(id)
-        val main = accountDao.get("EUR") ?: return
+        val main = accountDao.get("HUF") ?: return
         val newBal = main.balance - tx.amount
-        accountDao.updateBalance("EUR", newBal, newBal)
+        accountDao.updateBalance("HUF", newBal, newBal)
     }
 
     fun search(q: String) = txDao.search(q)
@@ -49,17 +47,5 @@ class RevolarpRepository(context: Context) {
 
     suspend fun setBalance(currency: String, amount: Double) {
         accountDao.updateBalance(currency, amount, amount)
-    }
-
-    suspend fun convert(amount: Double, from: String, to: String): Double {
-        val fromRate = DemoData.demoRates[from] ?: 1.0
-        val toRate = DemoData.demoRates[to] ?: 1.0
-        return amount / fromRate * toRate
-    }
-
-    suspend fun spendingByCategory(from: Long): Map<TransactionCategory, Double> {
-        val all = txDao.getAll().first().filter { it.timestamp >= from && it.amount < 0 }
-        return all.groupBy { it.category }
-            .mapValues { (_, list) -> list.sumOf { -it.amount } }
     }
 }
