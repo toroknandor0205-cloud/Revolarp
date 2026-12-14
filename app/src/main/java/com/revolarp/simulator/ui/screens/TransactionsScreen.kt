@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.revolarp.simulator.data.model.TransactionCategory
@@ -34,7 +35,7 @@ fun TransactionsScreen(vm: MainViewModel, nav: NavController) {
         else -> transactions
     }
 
-    Column(Modifier = Modifier.fillMaxSize().background(RevolarpBlack)) {
+    Column(modifier = Modifier.fillMaxSize().background(RevolarpBlack)) {
         SimulatorBanner()
         Text(
             "Activity",
@@ -64,7 +65,6 @@ fun TransactionsScreen(vm: MainViewModel, nav: NavController) {
 
         Spacer(Modifier.height(12.dp))
 
-        // Category chips
         Row(
             modifier = Modifier
                 .fillMaxWidth()
