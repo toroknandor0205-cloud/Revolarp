@@ -1,14 +1,15 @@
 package com.revolarp.simulator.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -28,7 +29,8 @@ import androidx.navigation.compose.rememberNavController
 import com.revolarp.simulator.ui.screens.HomeScreen
 import com.revolarp.simulator.ui.screens.PaymentsScreen
 import com.revolarp.simulator.ui.screens.SaveScreen
-import com.revolarp.simulator.ui.theme.*
+import com.revolarp.simulator.ui.theme.RevolarpBlack
+import com.revolarp.simulator.ui.theme.RevolarpMuted
 import com.revolarp.simulator.viewmodel.MainViewModel
 
 sealed class Tab(val route: String, val label: String, val icon: ImageVector) {
@@ -56,7 +58,6 @@ fun RevolarpNavHost(vm: MainViewModel) {
             composable(Tab.Save.route) { SaveScreen(vm) }
         }
 
-        // Floating bottom bar matching screenshots
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -80,14 +81,14 @@ fun RevolarpNavHost(vm: MainViewModel) {
                         modifier = Modifier
                             .clip(RoundedCornerShape(20.dp))
                             .background(bg)
-                            .padding(horizontal = 20.dp, vertical = 8.dp)
-                            .clickableNav {
+                            .clickable {
                                 nav.navigate(tab.route) {
                                     popUpTo(nav.graph.findStartDestination().id) { saveState = true }
                                     launchSingleTop = true
                                     restoreState = true
                                 }
                             }
+                            .padding(horizontal = 20.dp, vertical = 8.dp)
                     ) {
                         if (tab == Tab.Home) {
                             Text(
@@ -115,9 +116,3 @@ fun RevolarpNavHost(vm: MainViewModel) {
         }
     }
 }
-
-@Composable
-private fun Modifier.clickableNav(onClick: () -> Unit): Modifier =
-    this.then(
-        androidx.compose.foundation.clickable(onClick = onClick)
-    )
