@@ -21,13 +21,9 @@ fun RevolutAvatar(modifier: Modifier = Modifier, size: Dp = 42.dp) {
     val bitmap = remember {
         runCatching {
             val b64 = buildString {
-                append(context.assets.open("avatar_part_0.b64").bufferedReader().use { it.readText() })
-                append(context.assets.open("avatar_part_1.b64").bufferedReader().use { it.readText() })
-                append(context.assets.open("avatar_part_2.b64").bufferedReader().use { it.readText() })
-                append(context.assets.open("avatar_part_3.b64").bufferedReader().use { it.readText() })
-                append(context.assets.open("avatar_part_4.b64").bufferedReader().use { it.readText() })
-                append(context.assets.open("avatar_part_5.b64").bufferedReader().use { it.readText() })
-                append(context.assets.open("avatar_part_6.b64").bufferedReader().use { it.readText() })
+                for (i in 0..5) {
+                    append(context.assets.open("avatar_part_$i.b64").bufferedReader().use { it.readText() })
+                }
             }
             val bytes = Base64.decode(b64, Base64.DEFAULT)
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
