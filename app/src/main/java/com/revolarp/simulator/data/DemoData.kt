@@ -7,25 +7,21 @@ import com.revolarp.simulator.data.model.VirtualCard
 
 object DemoData {
     val accounts = listOf(
-        Account("HUF", 0.0, 0.0, "Hungarian Forint"),
-        Account("VAC", 0.0, 0.0, "Vacations")
+        Account(currency = "HUF", balance = 0.0, available = 0.0, name = "Main · HUF"),
+        Account(currency = "VAC", balance = 0.0, available = 0.0, name = "Vacations")
     )
 
     val cards = listOf(
         VirtualCard(
-            name = "Revolarp Virtual",
+            id = 1,
+            label = "Virtual",
             lastFour = "4821",
-            holderName = "Alex Morgan",
-            expiry = "09/28",
-            colorHex = "#191C1F",
-            spendingLimit = 500000.0,
-            spentThisMonth = 0.0
+            frozen = false
         )
     )
 
     fun sampleTransactions(): List<Transaction> {
         val now = System.currentTimeMillis()
-        val day = 86_400_000L
         return listOf(
             Transaction(
                 title = "To ZSUZSANNA",
@@ -33,8 +29,8 @@ object DemoData {
                 amount = -10000.0,
                 currency = "HUF",
                 category = TransactionCategory.TRANSFER,
-                timestamp = now - 12 * day,
-                note = ""
+                note = "O",
+                timestamp = now - 1000L * 60 * 60 * 24 * 42
             ),
             Transaction(
                 title = "To ZSUZSANNA",
@@ -42,8 +38,8 @@ object DemoData {
                 amount = -30000.0,
                 currency = "HUF",
                 category = TransactionCategory.TRANSFER,
-                timestamp = now - 17 * day,
-                note = ""
+                note = "O",
+                timestamp = now - 1000L * 60 * 60 * 24 * 47
             )
         )
     }

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.TripOrigin
 import androidx.compose.material3.Icon
@@ -28,20 +29,26 @@ import com.revolarp.simulator.ui.theme.*
 import com.revolarp.simulator.viewmodel.MainViewModel
 
 @Composable
-fun SaveScreen(vm: MainViewModel, onAccounts: () -> Unit = {}) {
+fun SaveScreen(vm: MainViewModel) {
     val accounts by vm.accounts.collectAsState()
-    val vault = accounts.find { it.currency == "VAC" }
+    val vault = accounts.find { it.currency == "VAC" } ?: accounts.find { it.currency == "HUF" }
     var showEdit by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(RevolarpWarmTop, RevolarpBlack, RevolarpBlack)))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF1A1510), RevolarpBlack, RevolarpBlack)
+                )
+            )
     ) {
         TopBar(onAvatar = { showEdit = true }, showCard = true)
 
         Column(
-            modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("Vacations", color = RevolarpMuted, fontSize = 15.sp)
@@ -59,7 +66,7 @@ fun SaveScreen(vm: MainViewModel, onAccounts: () -> Unit = {}) {
                 modifier = Modifier
                     .clip(RoundedCornerShape(22.dp))
                     .background(RevolarpPill)
-                    .clickable(onClick = onAccounts)
+                    .clickable { showEdit = true }
                     .padding(horizontal = 22.dp, vertical = 11.dp)
             ) {
                 Text("Accounts", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 15.sp)
@@ -69,11 +76,13 @@ fun SaveScreen(vm: MainViewModel, onAccounts: () -> Unit = {}) {
         Spacer(Modifier.height(28.dp))
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 28.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             SaveAction(Icons.Default.ArrowUpward, "Add money") { showEdit = true }
-            SaveAction(Icons.Default.SwapHoriz, "Move") { }
+            SaveAction(Icons.Default.SwapHoriz, "Move") { showEdit = true }
             SaveAction(Icons.Default.MoreHoriz, "More") { showEdit = true }
         }
 
@@ -89,10 +98,13 @@ fun SaveScreen(vm: MainViewModel, onAccounts: () -> Unit = {}) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    modifier = Modifier.size(44.dp).clip(CircleShape).background(RevolarpPill),
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(RevolarpPill),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.TripOrigin, null, tint = RevolarpMuted, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Search, null, tint = RevolarpMuted, modifier = Modifier.size(20.dp))
                 }
                 Spacer(Modifier.width(14.dp))
                 Text("No transactions yet", color = RevolarpMuted, fontSize = 15.sp)
@@ -111,7 +123,10 @@ fun SaveScreen(vm: MainViewModel, onAccounts: () -> Unit = {}) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier.size(44.dp).clip(CircleShape).background(RevolarpPill),
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(RevolarpPill),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Default.TripOrigin, null, tint = RevolarpMuted, modifier = Modifier.size(22.dp))
@@ -143,7 +158,10 @@ fun SaveScreen(vm: MainViewModel, onAccounts: () -> Unit = {}) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier.size(44.dp).clip(CircleShape).background(RevolarpPill),
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(RevolarpPill),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Default.FlashOn, null, tint = RevolarpMuted, modifier = Modifier.size(22.dp))
@@ -165,7 +183,7 @@ fun SaveScreen(vm: MainViewModel, onAccounts: () -> Unit = {}) {
             current = vault?.balance ?: 0.0,
             onDismiss = { showEdit = false },
             onSave = {
-                vm.setBalance("VAC", it)
+                vm.setBalance(vault?.currency ?: "VAC", it)
                 showEdit = false
             }
         )
