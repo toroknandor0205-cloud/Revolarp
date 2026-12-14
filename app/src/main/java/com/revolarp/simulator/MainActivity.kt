@@ -23,11 +23,14 @@ import com.revolarp.simulator.viewmodel.MainViewModelFactory
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Hide app content in recent apps / screenshots (like real Revolut)
-        window.setFlags(
-            WindowManager.LayoutParams.FLAG_SECURE,
-            WindowManager.LayoutParams.FLAG_SECURE
-        )
+        try {
+            window.setFlags(
+                WindowManager.LayoutParams.FLAG_SECURE,
+                WindowManager.LayoutParams.FLAG_SECURE
+            )
+        } catch (_: Exception) {
+            // some OEMs reject FLAG_SECURE; ignore
+        }
         enableEdgeToEdge()
         val app = application as RevolarpApp
         setContent {

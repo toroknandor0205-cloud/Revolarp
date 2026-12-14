@@ -8,7 +8,8 @@ class PinStore(context: Context) {
     fun hasPin(): Boolean = prefs.contains(KEY_PIN)
 
     fun setPin(pin: String) {
-        prefs.edit().putString(KEY_PIN, pin).putBoolean(KEY_BIO, true).apply()
+        // Only store the PIN — do NOT force biometrics on
+        prefs.edit().putString(KEY_PIN, pin).apply()
     }
 
     fun checkPin(pin: String): Boolean = prefs.getString(KEY_PIN, null) == pin

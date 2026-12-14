@@ -17,21 +17,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.revolarp.simulator.security.PinStore
 import com.revolarp.simulator.ui.components.RevolutAvatar
 import java.util.Calendar
+import kotlinx.coroutines.delay
 
 private const val PIN_LEN = 6
 
 @Composable
 fun LockGate(onUnlocked: () -> Unit) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val store = remember { PinStore(context) }
     var phase by remember {
         mutableStateOf(if (store.hasPin()) Phase.UNLOCK else Phase.SETUP_PIN)
@@ -39,34 +43,55 @@ fun LockGate(onUnlocked: () -> Unit) {
     var pin by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var bioPrompted by remember { mutableStateOf(false) }
 
     fun tryBiometric() {
-        val activity = context as? FragmentActivity ?: return
-        val can = BiometricManager.from(context)
-            .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
-        if (can != BiometricManager.BIOMETRIC_SUCCESS) return
-        val executor = ContextCompat.getMainExecutor(context)
-        val prompt = BiometricPrompt(
-            activity,
-            executor,
-            object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    onUnlocked()
+        try {
+            val activity = context as? FragmentActivity ?: return
+            if (activity.isFinishing || activity.isDestroyed) return
+            val can = BiometricManager.from(context)
+                .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+            if (can != BiometricManager.BIOMETRIC_SUCCESS) return
+            val executor = ContextCompat.getMainExecutor(context)
+            val prompt = BiometricPrompt(
+                activity,
+                executor,
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        onUnlocked()
+                    }
                 }
-            }
-        )
-        prompt.authenticate(
-            BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Unlock Revolarp")
-                .setSubtitle("Confirm fingerprint")
-                .setNegativeButtonText("Use passcode")
-                .build()
-        )
+            )
+            prompt.authenticate(
+                BiometricPrompt.PromptInfo.Builder()
+                    .setTitle("Unlock Revolarp")
+                    .setSubtitle("Confirm fingerprint")
+                    .setNegativeButtonText("Use passcode")
+                    .build()
+            )
+        } catch (_: Exception) {
+            // Never crash the lock screen if biometric fails
+        }
     }
 
-    // Auto-prompt biometric on unlock screen (like real Revolut)
-    LaunchedEffect(phase) {
-        if (phase == Phase.UNLOCK && store.isBiometricEnabled()) {
+    // Auto-prompt biometric only after Activity is RESUMED (prevents launch crash)
+    DisposableEffect(lifecycleOwner, phase) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME &&
+                phase == Phase.UNLOCK &&
+                store.isBiometricEnabled() &&
+                !bioPrompted
+            ) {
+                bioPrompted = true
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(bioPrompted) {
+        if (bioPrompted) {
+            delay(350) // let the window settle before system biometric sheet
             tryBiometric()
         }
     }
@@ -162,7 +187,6 @@ fun LockGate(onUnlocked: () -> Unit) {
 
         Spacer(Modifier.weight(1f))
 
-        // Number pad — fingerprint lives on bottom-right like real Revolut
         val keys = listOf(
             listOf("1", "2", "3"),
             listOf("4", "5", "6"),
