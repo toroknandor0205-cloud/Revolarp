@@ -58,7 +58,6 @@ fun RevolarpNavHost(vm: MainViewModel) {
             composable(Tab.Save.route) { SaveScreen(vm) }
         }
 
-        // Floating bottom nav — Revolut style capsule
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -83,10 +82,7 @@ fun RevolarpNavHost(vm: MainViewModel) {
                         modifier = Modifier
                             .clip(RoundedCornerShape(26.dp))
                             .background(if (selected) RevolarpNavSelected else Color.Transparent)
-                            .clickable(
-                                interactionSource = interaction,
-                                indication = null
-                            ) {
+                            .clickable(interactionSource = interaction, indication = null) {
                                 nav.navigate(tab.route) {
                                     popUpTo(nav.graph.findStartDestination().id) { saveState = true }
                                     launchSingleTop = true
