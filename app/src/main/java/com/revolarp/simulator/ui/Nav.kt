@@ -5,9 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,8 +35,8 @@ import com.revolarp.simulator.viewmodel.MainViewModel
 
 sealed class Tab(val route: String, val label: String, val icon: ImageVector) {
     data object Home : Tab("home", "Home", Icons.Default.Home)
-    data object Payments : Tab("payments", "Payments", Icons.AutoMirrored.Filled.CompareArrows)
-    data object Save : Tab("save", "Save", Icons.Default.Savings)
+    data object Payments : Tab("payments", "Payments", Icons.Default.SwapHoriz)
+    data object Save : Tab("save", "Save", Icons.Default.AccountBalanceWallet)
 }
 
 val tabs = listOf(Tab.Home, Tab.Payments, Tab.Save)

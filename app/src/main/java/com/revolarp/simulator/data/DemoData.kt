@@ -24,8 +24,28 @@ object DemoData {
     )
 
     fun sampleTransactions(): List<Transaction> {
-        // empty by default so UI matches "No transactions yet" / user can add
-        return emptyList()
+        val now = System.currentTimeMillis()
+        val day = 86_400_000L
+        return listOf(
+            Transaction(
+                title = "To ZSUZSANNA",
+                merchant = "ZSUZSANNA OLISER",
+                amount = -10000.0,
+                currency = "HUF",
+                category = TransactionCategory.TRANSFER,
+                timestamp = now - 12 * day,
+                note = "withdrawn"
+            ),
+            Transaction(
+                title = "To ZSUZSANNA",
+                merchant = "ZSUZSANNA OLISER",
+                amount = -30000.0,
+                currency = "HUF",
+                category = TransactionCategory.TRANSFER,
+                timestamp = now - 17 * day,
+                note = "withdrawn"
+            )
+        )
     }
 
     val demoRates = mapOf(

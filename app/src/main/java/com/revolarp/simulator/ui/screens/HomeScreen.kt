@@ -8,14 +8,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CompareArrows
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,14 +39,12 @@ fun HomeScreen(vm: MainViewModel) {
     var showEditBalance by remember { mutableStateOf(false) }
     var showAddTx by remember { mutableStateOf(false) }
     var editTx by remember { mutableStateOf<Transaction?>(null) }
-    var balanceInput by remember { mutableStateOf("") }
 
     Box(modifier = Modifier.fillMaxSize().background(RevolarpBlack)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 100.dp)
         ) {
-            // Top bar
             item {
                 Row(
                     modifier = Modifier
@@ -91,7 +93,6 @@ fun HomeScreen(vm: MainViewModel) {
                 }
             }
 
-            // Balance
             item {
                 Column(
                     modifier = Modifier
@@ -110,10 +111,7 @@ fun HomeScreen(vm: MainViewModel) {
                         color = Color.White,
                         fontSize = 42.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clickable {
-                            balanceInput = (main?.balance ?: 0.0).toLong().toString()
-                            showEditBalance = true
-                        }
+                        modifier = Modifier.clickable { showEditBalance = true }
                     )
                     Spacer(Modifier.height(16.dp))
                     Box(
@@ -128,7 +126,6 @@ fun HomeScreen(vm: MainViewModel) {
                 }
             }
 
-            // Actions
             item {
                 Row(
                     modifier = Modifier
@@ -137,12 +134,11 @@ fun HomeScreen(vm: MainViewModel) {
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     ActionBtn(Icons.Default.ArrowUpward, "Add money") { showAddTx = true }
-                    ActionBtn(Icons.AutoMirrored.Filled.CompareArrows, "Move") { showAddTx = true }
+                    ActionBtn(Icons.Default.SwapHoriz, "Move") { showAddTx = true }
                     ActionBtn(Icons.Default.MoreHoriz, "More") { showEditBalance = true }
                 }
             }
 
-            // Transactions
             if (transactions.isEmpty()) {
                 item {
                     Box(
@@ -178,14 +174,12 @@ fun HomeScreen(vm: MainViewModel) {
                         color = RevolarpMuted,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp)
-                            .clickable { },
+                            .padding(16.dp),
                         fontSize = 14.sp
                     )
                 }
             }
 
-            // SIMULATOR note
             item {
                 Text(
                     "SIMULATOR · LOCAL ONLY",
@@ -240,7 +234,7 @@ fun HomeScreen(vm: MainViewModel) {
 }
 
 @Composable
-private fun ActionBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+private fun ActionBtn(icon: ImageVector, label: String, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
@@ -341,12 +335,16 @@ fun EditTransactionDialog(
     onDelete: (() -> Unit)? = null
 ) {
     var merchant by remember { mutableStateOf(existing?.merchant ?: "") }
-    var amount by remember { mutableStateOf(existing?.let { kotlin.math.abs(it.amount).toLong().toString() } ?: "") }
+    var amount by remember {
+        mutableStateOf(existing?.let { kotlin.math.abs(it.amount).toLong().toString() } ?: "")
+    }
     var isExpense by remember { mutableStateOf(existing?.let { it.amount < 0 } ?: true) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existing == null) "Tranzakció hozzáadása" else "Tranzakció szerkesztése") },
+        title = {
+            Text(if (existing == null) "Tranzakció hozzáadása" else "Tranzakció szerkesztése")
+        },
         text = {
             Column {
                 Text("SIMULATOR only", color = RevolarpPurple, fontSize = 12.sp)
@@ -426,7 +424,7 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
 fun formatHuf(amount: Double): String {
     val abs = kotlin.math.abs(amount)
     val formatted = NumberFormat.getNumberInstance(Locale("hu", "HU")).format(abs.toLong())
-    val sign = if (amount < 0) "-" else if (amount > 0) "" else ""
+    val sign = if (amount < 0) "-" else ""
     return "${sign}Ft $formatted"
 }
 

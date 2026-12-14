@@ -6,11 +6,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.TripOrigin
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +54,10 @@ fun SaveScreen(vm: MainViewModel) {
                     .background(RevolarpSearch),
                 contentAlignment = Alignment.CenterStart
             ) {
-                Row(modifier = Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Icon(Icons.Default.Search, null, tint = RevolarpMuted, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Search", color = RevolarpMuted)
@@ -116,7 +120,7 @@ fun SaveScreen(vm: MainViewModel) {
                     .background(RevolarpPill),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.TrackChanges, null, tint = RevolarpMuted, modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.TripOrigin, null, tint = RevolarpMuted, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -151,7 +155,7 @@ fun SaveScreen(vm: MainViewModel) {
                     .background(RevolarpPill),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Bolt, null, tint = RevolarpMuted, modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.FlashOn, null, tint = RevolarpMuted, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(12.dp))
             Text("Stash more cash", color = Color.White, fontWeight = FontWeight.Medium)
