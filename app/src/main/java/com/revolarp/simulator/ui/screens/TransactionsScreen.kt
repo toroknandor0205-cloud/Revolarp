@@ -120,39 +120,39 @@ fun TransactionDetailScreen(vm: MainViewModel, id: Long, nav: NavController) {
         SimulatorBanner()
         if (tx == null) {
             Text("Transaction not found", color = RevolarpMuted, modifier = Modifier.padding(24.dp))
-            return
-        }
-        Column(modifier = Modifier.padding(24.dp)) {
-            Text(tx.title, style = MaterialTheme.typography.headlineMedium, color = RevolarpText)
-            Spacer(Modifier.height(8.dp))
-            MoneyText(tx.amount, large = true)
-            Spacer(Modifier.height(24.dp))
-            DetailRow("Merchant", tx.merchant)
-            DetailRow("Category", tx.category.name)
-            DetailRow("Date", formatDate(tx.timestamp))
-            DetailRow("Currency", tx.currency)
-            if (tx.note.isNotBlank()) DetailRow("Note", tx.note)
-            DetailRow("Type", if (tx.isSimulation) "SIMULATION" else "—")
-            Spacer(Modifier.height(32.dp))
-            Button(
-                onClick = {
-                    vm.deleteTransaction(tx.id)
-                    nav.popBackStack()
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = RevolarpRed),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Default.Delete, null)
-                Spacer(Modifier.width(8.dp))
-                Text("Delete (simulation)")
-            }
-            Spacer(Modifier.height(12.dp))
-            OutlinedButton(
-                onClick = { nav.popBackStack() },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = RevolarpText)
-            ) {
-                Text("Back")
+        } else {
+            Column(modifier = Modifier.padding(24.dp)) {
+                Text(tx.title, style = MaterialTheme.typography.headlineMedium, color = RevolarpText)
+                Spacer(Modifier.height(8.dp))
+                MoneyText(tx.amount, large = true)
+                Spacer(Modifier.height(24.dp))
+                DetailRow("Merchant", tx.merchant)
+                DetailRow("Category", tx.category.name)
+                DetailRow("Date", formatDate(tx.timestamp))
+                DetailRow("Currency", tx.currency)
+                if (tx.note.isNotBlank()) DetailRow("Note", tx.note)
+                DetailRow("Type", if (tx.isSimulation) "SIMULATION" else "—")
+                Spacer(Modifier.height(32.dp))
+                Button(
+                    onClick = {
+                        vm.deleteTransaction(tx.id)
+                        nav.popBackStack()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RevolarpRed),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Delete, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Delete (simulation)")
+                }
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = { nav.popBackStack() },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = RevolarpText)
+                ) {
+                    Text("Back")
+                }
             }
         }
     }
