@@ -7,8 +7,8 @@ import com.revolarp.simulator.data.model.VirtualCard
 
 object DemoData {
     val accounts = listOf(
-        Account("HUF", 0.0, 0.0, "Main · HUF"),
-        Account("EUR", 0.0, 0.0, "EUR")
+        Account("HUF", 0.0, 0.0, "Hungarian Forint"),
+        Account("VAC", 0.0, 0.0, "Vacations")
     )
 
     val cards = listOf(
@@ -29,29 +29,22 @@ object DemoData {
         return listOf(
             Transaction(
                 title = "To ZSUZSANNA",
-                merchant = "ZSUZSANNA OLISER",
+                merchant = "ZSUZSANNA",
                 amount = -10000.0,
                 currency = "HUF",
                 category = TransactionCategory.TRANSFER,
                 timestamp = now - 12 * day,
-                note = "withdrawn"
+                note = ""
             ),
             Transaction(
                 title = "To ZSUZSANNA",
-                merchant = "ZSUZSANNA OLISER",
+                merchant = "ZSUZSANNA",
                 amount = -30000.0,
                 currency = "HUF",
                 category = TransactionCategory.TRANSFER,
                 timestamp = now - 17 * day,
-                note = "withdrawn"
+                note = ""
             )
         )
     }
-
-    val demoRates = mapOf(
-        "HUF" to 1.0,
-        "EUR" to 0.0025,
-        "USD" to 0.0027,
-        "GBP" to 0.0021
-    )
 }

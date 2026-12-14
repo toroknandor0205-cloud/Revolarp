@@ -8,10 +8,8 @@ import com.revolarp.simulator.data.model.Account
 import com.revolarp.simulator.data.model.Transaction
 import com.revolarp.simulator.data.model.TransactionCategory
 import com.revolarp.simulator.data.model.VirtualCard
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -26,34 +24,17 @@ class MainViewModel(private val repo: RevolarpRepository) : ViewModel() {
     val accounts: StateFlow<List<Account>> = repo.accounts
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery = _searchQuery.asStateFlow()
-
-    private val _searchResults = MutableStateFlow<List<Transaction>>(emptyList())
-    val searchResults = _searchResults.asStateFlow()
-
     init {
-        viewModelScope.launch {
-            repo.ensureSeeded()
-        }
-    }
-
-    fun setSearch(q: String) {
-        _searchQuery.value = q
-        viewModelScope.launch {
-            if (q.isBlank()) {
-                _searchResults.value = emptyList()
-            } else {
-                repo.search(q).collect { _searchResults.value = it }
-            }
-        }
+        viewModelScope.launch { repo.ensureSeeded() }
     }
 
     fun addTransaction(
         title: String,
         merchant: String,
         amount: Double,
-        category: TransactionCategory
+        category: TransactionCategory,
+        currency: String = "HUF",
+        note: String = ""
     ) {
         viewModelScope.launch {
             repo.addTransaction(
@@ -61,23 +42,24 @@ class MainViewModel(private val repo: RevolarpRepository) : ViewModel() {
                     title = title,
                     merchant = merchant,
                     amount = amount,
-                    currency = "HUF",
-                    category = category
+                    currency = currency,
+                    category = category,
+                    note = note
                 )
             )
         }
     }
 
     fun deleteTransaction(id: Long) {
-        viewModelScope.launch {
-            repo.deleteTransaction(id)
-        }
+        viewModelScope.launch { repo.deleteTransaction(id) }
     }
 
     fun setBalance(currency: String, amount: Double) {
-        viewModelScope.launch {
-            repo.setBalance(currency, amount)
-        }
+        viewModelScope.launch { repo.setBalance(currency, amount) }
+    }
+
+    fun moveMoney(from: String, to: String, amount: Double, note: String) {
+        viewModelScope.launch { repo.moveBetween(from, to, amount, note) }
     }
 }
 
