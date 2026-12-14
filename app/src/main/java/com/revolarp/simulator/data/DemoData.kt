@@ -13,10 +13,12 @@ object DemoData {
 
     val cards = listOf(
         VirtualCard(
-            id = 1,
-            label = "Virtual",
+            name = "Virtual",
             lastFour = "4821",
-            frozen = false
+            holderName = "Revolarp User",
+            expiry = "12/28",
+            isFrozen = false,
+            isVirtual = true
         )
     )
 
