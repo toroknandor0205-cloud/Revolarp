@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
@@ -25,6 +26,8 @@ import com.revolarp.simulator.data.model.Transaction
 import com.revolarp.simulator.data.model.TransactionCategory
 import com.revolarp.simulator.ui.theme.*
 import com.revolarp.simulator.viewmodel.MainViewModel
+import java.text.SimpleDateFormat
+import java.util.*
 
 @Composable
 fun PaymentsScreen(vm: MainViewModel) {
@@ -36,31 +39,35 @@ fun PaymentsScreen(vm: MainViewModel) {
         transactions
             .filter { it.category == TransactionCategory.TRANSFER }
             .groupBy { it.merchant }
-            .map { entry -> entry.key to entry.value.sumOf { it.amount } }
+            .map { entry ->
+                val latest = entry.value.maxByOrNull { it.timestamp }
+                Triple(entry.key, entry.value.sumOf { it.amount }, latest)
+            }
     }
 
     Column(modifier = Modifier.fillMaxSize().background(RevolarpBlack)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(42.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF4A9EFF)),
+                    .background(RevolarpAvatar),
                 contentAlignment = Alignment.Center
             ) {
-                Text("A", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("A", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
             Spacer(Modifier.width(12.dp))
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(40.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                    .height(42.dp)
+                    .clip(RoundedCornerShape(21.dp))
                     .background(RevolarpSearch),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -68,51 +75,45 @@ fun PaymentsScreen(vm: MainViewModel) {
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(horizontal = 14.dp)
                 ) {
-                    Icon(
-                        Icons.Default.Search,
-                        contentDescription = null,
-                        tint = RevolarpMuted,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Icon(Icons.Default.Search, null, tint = RevolarpMuted, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Search", color = RevolarpMuted)
+                    Text("Search", color = RevolarpMuted, fontSize = 15.sp)
                 }
             }
             Spacer(Modifier.width(10.dp))
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(42.dp)
                     .clip(CircleShape)
                     .background(RevolarpSearch)
                     .clickable { showAdd = true },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Add, contentDescription = null, tint = RevolarpText)
+                Icon(Icons.Default.Add, null, tint = Color.White)
             }
         }
 
         LazyColumn(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(bottom = 100.dp)
+            modifier = Modifier.padding(bottom = 110.dp)
         ) {
             items(people.size) { index ->
-                val name = people[index].first
-                val total = people[index].second
+                val (name, total, latest) = people[index]
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(18.dp))
                         .background(RevolarpCard)
                         .clickable {
-                            transactions.find { it.merchant == name }?.let { editTx = it }
+                            latest?.let { editTx = it }
                         }
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(50.dp)
                             .clip(CircleShape)
                             .background(RevolarpPill),
                         contentAlignment = Alignment.Center
@@ -120,13 +121,33 @@ fun PaymentsScreen(vm: MainViewModel) {
                         Text(
                             name.take(2).uppercase(),
                             color = Color.White,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
                         )
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(name.uppercase(), color = Color.White, fontWeight = FontWeight.SemiBold)
-                        Text(formatHuf(total), color = RevolarpMuted, fontSize = 13.sp)
+                        Text(
+                            name.uppercase(),
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp
+                        )
+                        if (latest != null) {
+                            Text(
+                                formatHuf(kotlin.math.abs(latest.amount)) +
+                                    if (latest.note.isNotBlank()) "  ·  ${latest.note}" else "",
+                                color = RevolarpMuted,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+                    if (latest != null) {
+                        Text(
+                            SimpleDateFormat("MMM d", Locale.ENGLISH).format(Date(latest.timestamp)),
+                            color = RevolarpMuted,
+                            fontSize = 13.sp
+                        )
                     }
                 }
             }
@@ -135,29 +156,35 @@ fun PaymentsScreen(vm: MainViewModel) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(18.dp))
                         .background(RevolarpCard)
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(50.dp)
                             .clip(CircleShape)
                             .background(RevolarpPill),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Person, contentDescription = null, tint = RevolarpMuted)
+                        Icon(Icons.Default.Person, null, tint = RevolarpMuted)
                     }
                     Spacer(Modifier.width(14.dp))
-                    Column {
-                        Text("Enable contact permissions", color = Color.White, fontWeight = FontWeight.Medium)
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "Send and receive money with friends",
+                            "Enable contact permissions",
+                            color = Color.White,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 15.sp
+                        )
+                        Text(
+                            "Send and receive money\nwith friends",
                             color = RevolarpMuted,
                             fontSize = 13.sp
                         )
                     }
+                    Icon(Icons.Default.ChevronRight, null, tint = RevolarpMuted)
                 }
             }
         }
@@ -167,8 +194,13 @@ fun PaymentsScreen(vm: MainViewModel) {
         EditTransactionDialog(
             existing = null,
             onDismiss = { showAdd = false },
-            onSave = { title, merchant, amount ->
-                vm.addTransaction(title, merchant, amount, TransactionCategory.TRANSFER)
+            onSave = { _, merchant, amount ->
+                vm.addTransaction(
+                    if (amount < 0) "To $merchant" else "From $merchant",
+                    merchant,
+                    amount,
+                    TransactionCategory.TRANSFER
+                )
                 showAdd = false
             }
         )
@@ -178,9 +210,14 @@ fun PaymentsScreen(vm: MainViewModel) {
         EditTransactionDialog(
             existing = tx,
             onDismiss = { editTx = null },
-            onSave = { title, merchant, amount ->
+            onSave = { _, merchant, amount ->
                 vm.deleteTransaction(tx.id)
-                vm.addTransaction(title, merchant, amount, tx.category)
+                vm.addTransaction(
+                    if (amount < 0) "To $merchant" else "From $merchant",
+                    merchant,
+                    amount,
+                    tx.category
+                )
                 editTx = null
             },
             onDelete = {

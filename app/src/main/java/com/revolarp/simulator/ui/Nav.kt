@@ -2,16 +2,17 @@ package com.revolarp.simulator.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,17 +30,16 @@ import androidx.navigation.compose.rememberNavController
 import com.revolarp.simulator.ui.screens.HomeScreen
 import com.revolarp.simulator.ui.screens.PaymentsScreen
 import com.revolarp.simulator.ui.screens.SaveScreen
-import com.revolarp.simulator.ui.theme.RevolarpBlack
-import com.revolarp.simulator.ui.theme.RevolarpMuted
+import com.revolarp.simulator.ui.theme.*
 import com.revolarp.simulator.viewmodel.MainViewModel
 
-sealed class Tab(val route: String, val label: String, val icon: ImageVector) {
-    data object Home : Tab("home", "Home", Icons.Default.Home)
+sealed class Tab(val route: String, val label: String, val icon: ImageVector?) {
+    data object Home : Tab("home", "Home", null)
     data object Payments : Tab("payments", "Payments", Icons.Default.SwapHoriz)
-    data object Save : Tab("save", "Save", Icons.Default.AccountBalanceWallet)
+    data object Save : Tab("save", "Save", Icons.Default.Savings)
 }
 
-val tabs = listOf(Tab.Home, Tab.Payments, Tab.Save)
+private val tabs = listOf(Tab.Home, Tab.Payments, Tab.Save)
 
 @Composable
 fun RevolarpNavHost(vm: MainViewModel) {
@@ -58,57 +58,64 @@ fun RevolarpNavHost(vm: MainViewModel) {
             composable(Tab.Save.route) { SaveScreen(vm) }
         }
 
+        // Floating bottom nav — Revolut style capsule
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 20.dp, start = 24.dp, end = 24.dp)
-                .fillMaxWidth()
+                .padding(bottom = 16.dp)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.Center
         ) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(Color(0xFF12141A))
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                    .clip(RoundedCornerShape(32.dp))
+                    .background(RevolarpNavBar)
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 tabs.forEach { tab ->
                     val selected = current?.hierarchy?.any { it.route == tab.route } == true
-                    val bg = if (selected) Color(0xFF2A2F36) else Color.Transparent
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                    val interaction = remember { MutableInteractionSource() }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(bg)
-                            .clickable {
+                            .clip(RoundedCornerShape(26.dp))
+                            .background(if (selected) RevolarpNavSelected else Color.Transparent)
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = null
+                            ) {
                                 nav.navigate(tab.route) {
                                     popUpTo(nav.graph.findStartDestination().id) { saveState = true }
                                     launchSingleTop = true
                                     restoreState = true
                                 }
                             }
-                            .padding(horizontal = 20.dp, vertical = 8.dp)
+                            .padding(horizontal = 18.dp, vertical = 10.dp)
                     ) {
                         if (tab == Tab.Home) {
                             Text(
                                 "R",
                                 color = if (selected) Color.White else RevolarpMuted,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
+                                fontSize = 17.sp
                             )
-                        } else {
+                        } else if (tab.icon != null) {
                             Icon(
                                 tab.icon,
                                 contentDescription = tab.label,
                                 tint = if (selected) Color.White else RevolarpMuted,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             tab.label,
                             color = if (selected) Color.White else RevolarpMuted,
-                            fontSize = 11.sp
+                            fontSize = 13.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                         )
                     }
                 }
