@@ -34,7 +34,8 @@ class MainViewModel(private val repo: RevolarpRepository) : ViewModel() {
         amount: Double,
         category: TransactionCategory,
         currency: String = "HUF",
-        note: String = ""
+        note: String = "",
+        timestamp: Long = System.currentTimeMillis()
     ) {
         viewModelScope.launch {
             repo.addTransaction(
@@ -44,7 +45,8 @@ class MainViewModel(private val repo: RevolarpRepository) : ViewModel() {
                     amount = amount,
                     currency = currency,
                     category = category,
-                    note = note
+                    note = note,
+                    timestamp = timestamp
                 )
             )
         }

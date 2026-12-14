@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
-import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,7 +36,7 @@ import com.revolarp.simulator.viewmodel.MainViewModel
 sealed class Tab(val route: String, val label: String, val icon: ImageVector?) {
     data object Home : Tab("home", "Home", null)
     data object Payments : Tab("payments", "Payments", Icons.AutoMirrored.Filled.CompareArrows)
-    data object Save : Tab("save", "Save", Icons.Default.Savings)
+    data object Save : Tab("save", "Save", Icons.Default.CropSquare)
 }
 
 private val tabs = listOf(Tab.Home, Tab.Payments, Tab.Save)
@@ -58,30 +58,30 @@ fun RevolarpNavHost(vm: MainViewModel) {
             composable(Tab.Save.route) { SaveScreen(vm) }
         }
 
+        // Floating bottom island — matches Revolut screenshots
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 16.dp)
+                .padding(bottom = 18.dp)
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(32.dp))
-                    .background(RevolarpNavBar)
+                    .clip(RoundedCornerShape(36.dp))
+                    .background(Color(0xFF0A0C10))
                     .padding(horizontal = 6.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 tabs.forEach { tab ->
                     val selected = current?.hierarchy?.any { it.route == tab.route } == true
                     val interaction = remember { MutableInteractionSource() }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(26.dp))
-                            .background(if (selected) RevolarpNavSelected else Color.Transparent)
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(if (selected) Color(0xFF1C212B) else Color.Transparent)
                             .clickable(interactionSource = interaction, indication = null) {
                                 nav.navigate(tab.route) {
                                     popUpTo(nav.graph.findStartDestination().id) { saveState = true }
@@ -96,21 +96,20 @@ fun RevolarpNavHost(vm: MainViewModel) {
                                 "R",
                                 color = if (selected) Color.White else RevolarpMuted,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp
+                                fontSize = 18.sp
                             )
                         } else if (tab.icon != null) {
                             Icon(
                                 tab.icon,
                                 contentDescription = tab.label,
                                 tint = if (selected) Color.White else RevolarpMuted,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                         }
-                        Spacer(Modifier.width(6.dp))
                         Text(
                             tab.label,
                             color = if (selected) Color.White else RevolarpMuted,
-                            fontSize = 13.sp,
+                            fontSize = 11.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                         )
                     }
