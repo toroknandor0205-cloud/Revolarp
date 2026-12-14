@@ -20,7 +20,8 @@ fun RevolutAvatar(modifier: Modifier = Modifier, size: Dp = 42.dp) {
     val context = LocalContext.current
     val bitmap = remember {
         runCatching {
-            val b64 = context.assets.open("avatar.b64").bufferedReader().use { it.readText() }
+            // Prefer assets (full image); fallback to empty if missing
+            val b64 = context.assets.open("avatar.b64").bufferedReader().use { it.readText().trim() }
             val bytes = Base64.decode(b64, Base64.DEFAULT)
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         }.getOrNull()
