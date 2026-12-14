@@ -1,15 +1,12 @@
 package com.revolarp.simulator.ui.screens
 
-import android.widget.Toast
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backspace
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -17,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -27,14 +25,16 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.revolarp.simulator.security.PinStore
 import com.revolarp.simulator.ui.components.RevolutAvatar
-import com.revolarp.simulator.ui.theme.*
+import java.util.Calendar
+
+private const val PIN_LEN = 6
 
 @Composable
 fun LockGate(onUnlocked: () -> Unit) {
     val context = LocalContext.current
     val store = remember { PinStore(context) }
     var phase by remember {
-        mutableStateOf(if (store.hasPin()) Phase.UNLOCK else Phase.SETUP_INTRO)
+        mutableStateOf(if (store.hasPin()) Phase.UNLOCK else Phase.SETUP_PIN)
     }
     var pin by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
@@ -44,10 +44,7 @@ fun LockGate(onUnlocked: () -> Unit) {
         val activity = context as? FragmentActivity ?: return
         val can = BiometricManager.from(context)
             .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
-        if (can != BiometricManager.BIOMETRIC_SUCCESS) {
-            Toast.makeText(context, "Biometric not available", Toast.LENGTH_SHORT).show()
-            return
-        }
+        if (can != BiometricManager.BIOMETRIC_SUCCESS) return
         val executor = ContextCompat.getMainExecutor(context)
         val prompt = BiometricPrompt(
             activity,
@@ -61,114 +58,121 @@ fun LockGate(onUnlocked: () -> Unit) {
         prompt.authenticate(
             BiometricPrompt.PromptInfo.Builder()
                 .setTitle("Unlock Revolarp")
-                .setSubtitle("Use fingerprint or face")
-                .setNegativeButtonText("Use PIN")
+                .setSubtitle("Confirm fingerprint")
+                .setNegativeButtonText("Use passcode")
                 .build()
         )
+    }
+
+    // Auto-prompt biometric on unlock screen (like real Revolut)
+    LaunchedEffect(phase) {
+        if (phase == Phase.UNLOCK && store.isBiometricEnabled()) {
+            tryBiometric()
+        }
+    }
+
+    val greeting = remember {
+        val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        when {
+            h < 12 -> "Good morning, Nandor"
+            h < 18 -> "Good afternoon, Nandor"
+            else -> "Good evening, Nandor"
+        }
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0A0C10))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF1A4A9E), Color(0xFF0D2B6B), Color(0xFF0A1F4A))
+                )
+            )
             .statusBarsPadding()
-            .padding(24.dp),
+            .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(48.dp))
-        RevolutAvatar(size = 72.dp)
-        Spacer(Modifier.height(28.dp))
+        RevolutAvatar(size = 64.dp)
+        Spacer(Modifier.height(20.dp))
 
-        val title = when (phase) {
-            Phase.SETUP_INTRO -> "Secure your app"
-            Phase.SETUP_PIN -> "Create a passcode"
-            Phase.SETUP_CONFIRM -> "Confirm passcode"
-            Phase.SETUP_BIO -> "Enable biometrics"
-            Phase.UNLOCK -> "Enter passcode"
-        }
-        Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        val subtitle = when (phase) {
-            Phase.SETUP_INTRO -> "Set a 4-digit code and optionally fingerprint"
-            Phase.SETUP_PIN, Phase.SETUP_CONFIRM -> "You will use this every time you open the app"
-            Phase.SETUP_BIO -> "Faster unlock with fingerprint or face"
-            Phase.UNLOCK -> "Welcome back"
-        }
-        Text(subtitle, color = RevolarpMuted, fontSize = 14.sp, textAlign = TextAlign.Center)
-
-        Spacer(Modifier.height(32.dp))
-
-        if (phase == Phase.SETUP_INTRO) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(Color(0xFF2A2F36))
-                    .clickable { phase = Phase.SETUP_PIN },
-                contentAlignment = Alignment.Center
-            ) {
-                Text("Continue", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+        when (phase) {
+            Phase.SETUP_PIN -> {
+                Text("Create a passcode", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(6.dp))
+                Text("6-digit code", color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
             }
-            return@Column
-        }
-
-        if (phase == Phase.SETUP_BIO) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(Color(0xFF2A2F36))
-                    .clickable {
-                        store.setBiometricEnabled(true)
-                        tryBiometric()
-                        onUnlocked()
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Text("Enable biometrics", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Phase.SETUP_CONFIRM -> {
+                Text("Confirm passcode", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             }
-            Spacer(Modifier.height(12.dp))
-            Text("Skip for now", color = RevolarpMuted, modifier = Modifier.clickable { onUnlocked() })
-            return@Column
-        }
-
-        val current = if (phase == Phase.SETUP_CONFIRM) confirm else pin
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            repeat(4) { i ->
+            Phase.SETUP_BIO -> {
+                Text("Enable biometrics", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(8.dp))
+                Text("Unlock faster next time", color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+                Spacer(Modifier.height(32.dp))
                 Box(
                     modifier = Modifier
-                        .size(14.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 32.dp)
+                        .height(52.dp)
                         .clip(CircleShape)
-                        .background(if (i < current.length) Color.White else Color(0xFF2A2F36))
+                        .background(Color.White.copy(alpha = 0.15f))
+                        .clickable {
+                            store.setBiometricEnabled(true)
+                            tryBiometric()
+                            onUnlocked()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Enable", color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    "Skip for now",
+                    color = Color.White.copy(alpha = 0.6f),
+                    modifier = Modifier.clickable { onUnlocked() }
+                )
+                return@Column
+            }
+            Phase.UNLOCK -> {
+                Text(greeting, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+
+        Spacer(Modifier.height(36.dp))
+
+        val current = if (phase == Phase.SETUP_CONFIRM) confirm else pin
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            repeat(PIN_LEN) { i ->
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (i < current.length) Color.White
+                            else Color.White.copy(alpha = 0.35f)
+                        )
                 )
             }
         }
         if (error != null) {
             Spacer(Modifier.height(12.dp))
-            Text(error!!, color = RevolarpRed, fontSize = 13.sp)
+            Text(error!!, color = Color(0xFFFF8A80), fontSize = 13.sp)
         }
 
         Spacer(Modifier.weight(1f))
 
-        if (phase == Phase.UNLOCK && store.isBiometricEnabled()) {
-            Icon(
-                Icons.Default.Fingerprint,
-                null,
-                tint = Color.White,
-                modifier = Modifier.size(40.dp).clickable { tryBiometric() }
-            )
-            Spacer(Modifier.height(20.dp))
-        }
-
+        // Number pad — fingerprint lives on bottom-right like real Revolut
         val keys = listOf(
             listOf("1", "2", "3"),
             listOf("4", "5", "6"),
             listOf("7", "8", "9"),
-            listOf("", "0", "⌫")
+            listOf("", "0", "fp")
         )
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(bottom = 8.dp)
+        ) {
             keys.forEach { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -180,22 +184,19 @@ fun LockGate(onUnlocked: () -> Unit) {
                                 .size(72.dp)
                                 .clip(CircleShape)
                                 .then(
-                                    if (key.isNotEmpty()) Modifier.clickable {
-                                        error = null
-                                        if (key == "⌫") {
-                                            when (phase) {
-                                                Phase.SETUP_CONFIRM -> if (confirm.isNotEmpty()) confirm = confirm.dropLast(1)
-                                                else -> if (pin.isNotEmpty()) pin = pin.dropLast(1)
-                                            }
-                                        } else {
+                                    when (key) {
+                                        "" -> Modifier
+                                        "fp" -> Modifier.clickable { tryBiometric() }
+                                        else -> Modifier.clickable {
+                                            error = null
                                             when (phase) {
                                                 Phase.SETUP_PIN -> {
-                                                    if (pin.length < 4) pin += key
-                                                    if (pin.length == 4) phase = Phase.SETUP_CONFIRM
+                                                    if (pin.length < PIN_LEN) pin += key
+                                                    if (pin.length == PIN_LEN) phase = Phase.SETUP_CONFIRM
                                                 }
                                                 Phase.SETUP_CONFIRM -> {
-                                                    if (confirm.length < 4) confirm += key
-                                                    if (confirm.length == 4) {
+                                                    if (confirm.length < PIN_LEN) confirm += key
+                                                    if (confirm.length == PIN_LEN) {
                                                         if (confirm == pin) {
                                                             store.setPin(pin)
                                                             phase = Phase.SETUP_BIO
@@ -206,8 +207,8 @@ fun LockGate(onUnlocked: () -> Unit) {
                                                     }
                                                 }
                                                 Phase.UNLOCK -> {
-                                                    if (pin.length < 4) pin += key
-                                                    if (pin.length == 4) {
+                                                    if (pin.length < PIN_LEN) pin += key
+                                                    if (pin.length == PIN_LEN) {
                                                         if (store.checkPin(pin)) onUnlocked()
                                                         else {
                                                             error = "Wrong passcode"
@@ -218,22 +219,42 @@ fun LockGate(onUnlocked: () -> Unit) {
                                                 else -> {}
                                             }
                                         }
-                                    } else Modifier
+                                    }
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (key == "⌫") {
-                                Icon(Icons.Default.Backspace, null, tint = Color.White)
-                            } else if (key.isNotEmpty()) {
-                                Text(key, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Medium)
+                            when (key) {
+                                "fp" -> Icon(
+                                    Icons.Default.Fingerprint,
+                                    null,
+                                    tint = Color.White.copy(alpha = 0.9f),
+                                    modifier = Modifier.size(28.dp)
+                                )
+                                "" -> {}
+                                else -> Text(
+                                    key,
+                                    color = Color.White,
+                                    fontSize = 28.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
                             }
                         }
                     }
                 }
             }
         }
-        Spacer(Modifier.height(24.dp))
+
+        if (phase == Phase.UNLOCK) {
+            Text(
+                "Forgot your passcode?",
+                color = Color.White.copy(alpha = 0.75f),
+                fontSize = 14.sp,
+                modifier = Modifier.padding(bottom = 24.dp)
+            )
+        } else {
+            Spacer(Modifier.height(24.dp))
+        }
     }
 }
 
-private enum class Phase { SETUP_INTRO, SETUP_PIN, SETUP_CONFIRM, SETUP_BIO, UNLOCK }
+private enum class Phase { SETUP_PIN, SETUP_CONFIRM, SETUP_BIO, UNLOCK }
