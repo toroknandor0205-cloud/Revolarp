@@ -1,23 +1,23 @@
 package com.revolarp.simulator.ui.screens
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,10 +29,12 @@ import com.revolarp.simulator.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PaymentsScreen(vm: MainViewModel) {
     val transactions by vm.transactions.collectAsState()
     var showAdd by remember { mutableStateOf(false) }
+    var detailTx by remember { mutableStateOf<Transaction?>(null) }
     var editTx by remember { mutableStateOf<Transaction?>(null) }
 
     val people = remember(transactions) {
@@ -45,53 +47,18 @@ fun PaymentsScreen(vm: MainViewModel) {
             }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(RevolarpBlack)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(RevolarpAvatar),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("A", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            }
-            Spacer(Modifier.width(12.dp))
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(42.dp)
-                    .clip(RoundedCornerShape(21.dp))
-                    .background(RevolarpSearch),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 14.dp)
-                ) {
-                    Icon(Icons.Default.Search, null, tint = RevolarpMuted, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Search", color = RevolarpMuted, fontSize = 15.sp)
-                }
-            }
-            Spacer(Modifier.width(10.dp))
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(RevolarpSearch)
-                    .clickable { showAdd = true },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.Add, null, tint = Color.White)
-            }
-        }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(listOf(RevolarpCoolTop, RevolarpBlack, RevolarpBlack))
+            )
+    ) {
+        TopBar(
+            onAvatar = { },
+            showCard = false,
+            onAdd = { showAdd = true }
+        )
 
         LazyColumn(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -99,15 +66,16 @@ fun PaymentsScreen(vm: MainViewModel) {
             modifier = Modifier.padding(bottom = 110.dp)
         ) {
             items(people.size) { index ->
-                val (name, total, latest) = people[index]
+                val (name, _, latest) = people[index]
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(18.dp))
                         .background(RevolarpCard)
-                        .clickable {
-                            latest?.let { editTx = it }
-                        }
+                        .combinedClickable(
+                            onClick = { latest?.let { detailTx = it } },
+                            onLongClick = { latest?.let { editTx = it } }
+                        )
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -204,6 +172,13 @@ fun PaymentsScreen(vm: MainViewModel) {
                 showAdd = false
             }
         )
+    }
+
+    detailTx?.let { tx ->
+        TxDetailDialog(tx = tx, onDismiss = { detailTx = null }, onEdit = {
+            detailTx = null
+            editTx = tx
+        })
     }
 
     editTx?.let { tx ->
