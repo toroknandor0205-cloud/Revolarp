@@ -2,7 +2,6 @@ package com.revolarp.simulator.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -50,15 +49,9 @@ fun PaymentsScreen(vm: MainViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(listOf(RevolarpCoolTop, RevolarpBlack, RevolarpBlack))
-            )
+            .background(Brush.verticalGradient(listOf(RevolarpCoolTop, RevolarpBlack, RevolarpBlack)))
     ) {
-        TopBar(
-            onAvatar = { },
-            showCard = false,
-            onAdd = { showAdd = true }
-        )
+        TopBar(onAvatar = { }, onAdd = { showAdd = true })
 
         LazyColumn(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -80,27 +73,14 @@ fun PaymentsScreen(vm: MainViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(CircleShape)
-                            .background(RevolarpPill),
+                        modifier = Modifier.size(50.dp).clip(CircleShape).background(RevolarpPill),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            name.take(2).uppercase(),
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        )
+                        Text(name.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            name.uppercase(),
-                            color = Color.White,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        )
+                        Text(name.uppercase(), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                         if (latest != null) {
                             Text(
                                 formatHuf(kotlin.math.abs(latest.amount)) +
@@ -130,27 +110,15 @@ fun PaymentsScreen(vm: MainViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(CircleShape)
-                            .background(RevolarpPill),
+                        modifier = Modifier.size(50.dp).clip(CircleShape).background(RevolarpPill),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(Icons.Default.Person, null, tint = RevolarpMuted)
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "Enable contact permissions",
-                            color = Color.White,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 15.sp
-                        )
-                        Text(
-                            "Send and receive money\nwith friends",
-                            color = RevolarpMuted,
-                            fontSize = 13.sp
-                        )
+                        Text("Enable contact permissions", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                        Text("Send and receive money\nwith friends", color = RevolarpMuted, fontSize = 13.sp)
                     }
                     Icon(Icons.Default.ChevronRight, null, tint = RevolarpMuted)
                 }
@@ -162,12 +130,13 @@ fun PaymentsScreen(vm: MainViewModel) {
         EditTransactionDialog(
             existing = null,
             onDismiss = { showAdd = false },
-            onSave = { _, merchant, amount ->
+            onSave = { merchant, amount, timestamp ->
                 vm.addTransaction(
                     if (amount < 0) "To $merchant" else "From $merchant",
                     merchant,
                     amount,
-                    TransactionCategory.TRANSFER
+                    TransactionCategory.TRANSFER,
+                    timestamp = timestamp
                 )
                 showAdd = false
             }
@@ -185,13 +154,14 @@ fun PaymentsScreen(vm: MainViewModel) {
         EditTransactionDialog(
             existing = tx,
             onDismiss = { editTx = null },
-            onSave = { _, merchant, amount ->
+            onSave = { merchant, amount, timestamp ->
                 vm.deleteTransaction(tx.id)
                 vm.addTransaction(
                     if (amount < 0) "To $merchant" else "From $merchant",
                     merchant,
                     amount,
-                    tx.category
+                    tx.category,
+                    timestamp = timestamp
                 )
                 editTx = null
             },

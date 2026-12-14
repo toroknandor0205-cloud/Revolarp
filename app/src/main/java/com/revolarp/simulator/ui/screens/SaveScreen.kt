@@ -43,12 +43,10 @@ fun SaveScreen(vm: MainViewModel) {
                 )
             )
     ) {
-        TopBar(onAvatar = { showEdit = true }, showCard = true)
+        TopBar(onAvatar = { showEdit = true }, onCards = { })
 
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 32.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("Vacations", color = RevolarpMuted, fontSize = 15.sp)
@@ -65,7 +63,7 @@ fun SaveScreen(vm: MainViewModel) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(22.dp))
-                    .background(RevolarpPill)
+                    .background(Color(0xFF4A4238))
                     .clickable { showEdit = true }
                     .padding(horizontal = 22.dp, vertical = 11.dp)
             ) {
@@ -76,9 +74,7 @@ fun SaveScreen(vm: MainViewModel) {
         Spacer(Modifier.height(28.dp))
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 28.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             SaveAction(Icons.Default.ArrowUpward, "Add money") { showEdit = true }
@@ -98,10 +94,7 @@ fun SaveScreen(vm: MainViewModel) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(RevolarpPill),
+                    modifier = Modifier.size(44.dp).clip(CircleShape).background(RevolarpPill),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Default.Search, null, tint = RevolarpMuted, modifier = Modifier.size(20.dp))
@@ -123,10 +116,7 @@ fun SaveScreen(vm: MainViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(RevolarpPill),
+                modifier = Modifier.size(44.dp).clip(CircleShape).background(RevolarpPill),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Default.TripOrigin, null, tint = RevolarpMuted, modifier = Modifier.size(22.dp))
@@ -158,10 +148,7 @@ fun SaveScreen(vm: MainViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(RevolarpPill),
+                modifier = Modifier.size(44.dp).clip(CircleShape).background(RevolarpPill),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Default.FlashOn, null, tint = RevolarpMuted, modifier = Modifier.size(22.dp))
@@ -197,7 +184,7 @@ private fun SaveAction(icon: ImageVector, label: String, onClick: () -> Unit) {
             modifier = Modifier
                 .size(58.dp)
                 .clip(CircleShape)
-                .background(RevolarpPill)
+                .background(Color(0xFF4A4238))
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
