@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
 private val DarkColors = darkColorScheme(
     primary = RevolarpPurple,
     onPrimary = Color.White,
-    secondary = RevolarpPurpleLight,
+    secondary = RevolarpPurple,
     background = RevolarpBlack,
     surface = RevolarpSurface,
     surfaceVariant = RevolarpCard,
